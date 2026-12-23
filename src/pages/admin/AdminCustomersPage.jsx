@@ -1,0 +1,75 @@
+import { useMemo, useState } from 'react';
+import AdminLayout from '../../components/AdminLayout.jsx';
+import { useStore } from '../../context/StoreContext.jsx';
+import { formatPKR } from '../../utils/format.js';
+
+export default function AdminCustomersPage() {
+  const { customers } = useStore();
+  const [search, setSearch] = useState('');
+
+  const enriched = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return customers.filter((c) => {
+      if (!q) return true;
+      return (
+        c.name.toLowerCase().includes(q) ||
+        c.email.toLowerCase().includes(q) ||
+        (c.city || '').toLowerCase().includes(q)
+      );
+    });
+  }, [customers, search]);
+
+  return (
+    <AdminLayout
+      title="Customer Management"
+      subtitle={`${customers.length} registered and ordering customers.`}
+    >
+      <div className="relative max-w-md">
+        <span className="material-symbols-outlined text-light-outline absolute left-4 top-1/2 -translate-y-1/2" aria-hidden="true">
+          search
+        </span>
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search customer name, email, or city…"
+          className="w-full pl-11 pr-4 py-2.5 rounded-full border border-light-outline-variant bg-light-surface-container-lowest focus:border-light-primary focus:ring-0"
+        />
+      </div>
+
+      <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead className="bg-light-surface-container-low border-b border-light-outline-variant">
+              <tr>
+                <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">Customer</th>
+                <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">City</th>
+                <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">Phone</th>
+                <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">Joined</th>
+                <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant">Orders</th>
+                <th className="px-4 py-3 font-label text-label-md text-light-on-surface-variant text-right">Lifetime Spend</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-light-outline-variant">
+              {enriched.map((c) => (
+                <tr key={c.id} className="hover:bg-light-surface-container-low/50">
+                  <td className="px-4 py-3">
+                    <p className="font-title text-title-sm text-light-on-surface">{c.name}</p>
+                    <p className="font-body text-body-sm text-light-on-surface-variant">{c.email}</p>
+                  </td>
+                  <td className="px-4 py-3 font-body text-body-sm">{c.city}</td>
+                  <td className="px-4 py-3 font-mono text-mono-sm text-light-on-surface-variant whitespace-nowrap">{c.phone}</td>
+                  <td className="px-4 py-3 font-body text-body-sm text-light-on-surface-variant whitespace-nowrap">{c.joined}</td>
+                  <td className="px-4 py-3 font-title text-title-sm tabular-nums">{c.ordersCount}</td>
+                  <td className="px-4 py-3 font-title text-title-sm tabular-nums text-right text-light-primary whitespace-nowrap">
+                    {formatPKR(c.totalSpent)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </AdminLayout>
+  );
+}
