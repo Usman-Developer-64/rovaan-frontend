@@ -57,8 +57,10 @@ export function AdminLoginPage() {
   const handleLogin = async (e) => {
     e.preventDefault();
     setError('');
-    if (!isValidEmail(email)) return setError('Please enter a valid admin email address.');
+    if (!email.trim() && !password) return setError('Please enter your admin email and password.');
+    if (!email.trim()) return setError('Please enter your admin email address.');
     if (!password) return setError('Please enter your admin password.');
+    if (!isValidEmail(email)) return setError('Invalid email or password.');
 
     setLoading(true);
     try {

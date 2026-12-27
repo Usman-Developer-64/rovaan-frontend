@@ -164,8 +164,15 @@ export function LoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    if (!isValidEmail(email)) return setError('Please enter a valid email address.');
+    const missing = [];
+    if (!email.trim()) missing.push('email address');
+    if (!password) missing.push('password');
+    if (missing.length === 2) {
+      return setError('Please enter your email address and password.');
+    }
+    if (!email.trim()) return setError('Please enter your email address.');
     if (!password) return setError('Please enter your password.');
+    if (!isValidEmail(email)) return setError('Invalid email or password.');
 
     setLoading(true);
     try {
@@ -302,7 +309,18 @@ export function SignupPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    if (!form.name.trim()) return setError('Full name is required.');
+    const missing = [];
+    if (!form.name.trim()) missing.push('Full Name');
+    if (!form.email.trim()) missing.push('Email Address');
+    if (!form.password) missing.push('Password');
+    if (!form.confirmPassword) missing.push('Confirm Password');
+    if (missing.length > 0) {
+      return setError(
+        missing.length === 1
+          ? `Please enter your ${missing[0]}.`
+          : `Missing required fields: ${missing.join(', ')}.`
+      );
+    }
     if (!isValidEmail(form.email)) return setError('Please enter a valid email address.');
     if (form.password.length < 6) return setError('Password must be at least 6 characters.');
     if (form.password !== form.confirmPassword) return setError('Passwords do not match.');
@@ -482,6 +500,10 @@ export function ForgotPasswordPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    if (!email.trim()) {
+      setError('Please enter your email address.');
+      return;
+    }
     if (!isValidEmail(email)) {
       setError('Please enter a valid email address.');
       return;
