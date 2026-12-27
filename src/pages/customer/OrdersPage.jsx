@@ -64,19 +64,16 @@ function OrderCard({ order }) {
 }
 
 export default function OrdersPage() {
-  const { orders, user, requestGuestTrackingOtp, verifyGuestTrackingOtp } = useStore();
+  const { orders, user, guestLookupOrder } = useStore();
   const { showToast } = useToast();
 
   // Registered filters
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
 
-  // Guest order OTP verification state (persists verified minimal lookups across refreshes)
+  // Guest order lookup state (persists verified minimal lookups across refreshes)
   const [orderIdInput, setOrderIdInput] = useState('');
   const [contactInput, setContactInput] = useState('');
-  const [guestStep, setGuestStep] = useState('request'); // 'request' | 'otp'
-  const [otpInput, setOtpInput] = useState('');
-  const [otpMessage, setOtpMessage] = useState('');
   const [lookupError, setLookupError] = useState('');
   const [lookupLoading, setLookupLoading] = useState(false);
   const [guestOrders, setGuestOrders] = useState(() => loadSavedGuestLookups());
@@ -96,45 +93,17 @@ export default function OrdersPage() {
     }
 
     setLookupLoading(true);
-    if (guestStep === 'request') {
-      try {
-        const res = await requestGuestTrackingOtp(orderIdInput, contactInput);
-        setOtpMessage(
-          res?.message ||
-            'If matching order details exist, a 6-digit verification code has been sent.'
-        );
-        setGuestStep('otp');
-        setOtpInput('');
-        showToast('If matching order details exist, a verification code has been sent.', 'info');
-      } catch (err) {
-        setLookupError(err.message);
-      } finally {
-        setLookupLoading(false);
-      }
-      return;
-    }
-
-    const cleanedCode = otpInput.replace(/\D/g, '');
-    if (cleanedCode.length !== 6) {
-      setLookupLoading(false);
-      setLookupError('Please enter the 6-digit verification code.');
-      return;
-    }
-
     try {
-      const found = await verifyGuestTrackingOtp(orderIdInput, contactInput, cleanedCode);
+      const found = await guestLookupOrder(orderIdInput, contactInput);
       setGuestOrders((prev) => {
         const withoutDup = prev.filter((o) => o.id !== found.id);
         return [found, ...withoutDup];
       });
       setOrderIdInput('');
       setContactInput('');
-      setOtpInput('');
-      setOtpMessage('');
-      setGuestStep('request');
-      showToast(`Verified order ${found.id}.`, 'success');
+      showToast(`Found order ${found.id}.`, 'success');
     } catch (err) {
-      setLookupError(err.message);
+      setLookupError(err.message || 'Unable to find an order with these details.');
     } finally {
       setLookupLoading(false);
     }
@@ -243,22 +212,20 @@ export default function OrdersPage() {
                   <label className="block font-label text-label-sm mb-1">Order ID</label>
                   <input
                     type="text"
-                    disabled={guestStep === 'otp'}
                     value={orderIdInput}
                     onChange={(e) => { setOrderIdInput(e.target.value); setLookupError(''); }}
-                    placeholder="e.g. RVN-1049"
-                    className="w-full rounded-lg border-light-outline-variant bg-light-surface font-mono text-mono-md focus:border-light-primary focus:ring-0 disabled:opacity-70"
+                    placeholder="Enter your Order ID (e.g. RVN-1068)"
+                    className="w-full rounded-lg border-light-outline-variant bg-light-surface font-mono text-mono-md focus:border-light-primary focus:ring-0"
                   />
                 </div>
                 <div className="md:col-span-5">
-                  <label className="block font-label text-label-sm mb-1">Email or Phone Number</label>
+                  <label className="block font-label text-label-sm mb-1">Checkout Email or Phone Number</label>
                   <input
                     type="text"
-                    disabled={guestStep === 'otp'}
                     value={contactInput}
                     onChange={(e) => { setContactInput(e.target.value); setLookupError(''); }}
-                    placeholder="Matching checkout email or phone"
-                    className="w-full rounded-lg border-light-outline-variant bg-light-surface font-body text-body-md focus:border-light-primary focus:ring-0 disabled:opacity-70"
+                    placeholder="Enter the email address or phone number used during checkout."
+                    className="w-full rounded-lg border-light-outline-variant bg-light-surface font-body text-body-md focus:border-light-primary focus:ring-0"
                   />
                 </div>
                 <div className="md:col-span-3 md:pt-6">
@@ -267,34 +234,9 @@ export default function OrdersPage() {
                     disabled={lookupLoading}
                     className="btn-press w-full py-2.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container disabled:opacity-60"
                   >
-                    {lookupLoading
-                      ? 'Please wait…'
-                      : guestStep === 'otp'
-                      ? 'Verify Code'
-                      : 'Send Code'}
+                    {lookupLoading ? 'Searching…' : 'Track Order'}
                   </button>
                 </div>
-                {guestStep === 'otp' && (
-                  <div className="md:col-span-12 mt-1 p-4 rounded-xl bg-light-surface-container-low border border-light-outline-variant flex flex-col sm:flex-row sm:items-center gap-3">
-                    <p className="flex-1 font-body text-body-sm text-light-on-surface-variant">{otpMessage}</p>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={6}
-                      value={otpInput}
-                      onChange={(e) => { setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 6)); setLookupError(''); }}
-                      placeholder="6-digit code"
-                      className="sm:w-44 text-center tracking-[0.35em] font-mono text-title-md rounded-lg border border-light-outline-variant bg-white px-3 py-2 focus:border-light-primary focus:ring-0"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => { setGuestStep('request'); setOtpInput(''); setLookupError(''); }}
-                      className="font-label text-label-sm text-light-primary hover:underline whitespace-nowrap"
-                    >
-                      Change Order
-                    </button>
-                  </div>
-                )}
               </form>
 
               {lookupError && (

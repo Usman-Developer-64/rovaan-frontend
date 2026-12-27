@@ -326,24 +326,6 @@ export function StoreProvider({ children }) {
     });
   }, []);
 
-  const requestGuestTrackingOtp = useCallback(async (orderId, contact) => {
-    return apiRequest('/orders/guest-tracking/request-otp', {
-      method: 'POST',
-      body: { orderId: orderId.trim().toUpperCase(), contact: contact.trim() },
-    });
-  }, []);
-
-  const verifyGuestTrackingOtp = useCallback(async (orderId, contact, code) => {
-    return apiRequest('/orders/guest-tracking/verify-otp', {
-      method: 'POST',
-      body: {
-        orderId: orderId.trim().toUpperCase(),
-        contact: contact.trim(),
-        code: String(code || '').trim(),
-      },
-    });
-  }, []);
-
   const guestLookupOrder = useCallback(async (orderId, contact) => {
     return apiRequest('/orders/guest-lookup', {
       method: 'POST',
@@ -420,22 +402,39 @@ export function StoreProvider({ children }) {
       });
     };
 
+    let hasConnectedOnce = false;
+    const onConnect = () => {
+      if (hasConnectedOnce) {
+        // Recover any missed events after a Socket.IO reconnect
+        refreshProducts();
+        if (user?.id) refreshMyOrders();
+        if (adminUser?.id) refreshAdminData();
+      }
+      hasConnectedOnce = true;
+    };
+
+    socket.on('connect', onConnect);
     socket.on('product:created', onProductCreated);
     socket.on('product:updated', onProductUpdated);
     socket.on('product:stock', onProductStock);
+    socket.on('inventory:updated', onProductStock);
     socket.on('product:deleted', onProductDeleted);
     socket.on('order:created', onOrderCreated);
     socket.on('order:updated', onOrderUpdated);
+    socket.on('order:status-updated', onOrderUpdated);
     socket.on('order:deleted', onOrderDeleted);
     socket.on('customer:created', onCustomerCreated);
 
     return () => {
+      socket.off('connect', onConnect);
       socket.off('product:created', onProductCreated);
       socket.off('product:updated', onProductUpdated);
       socket.off('product:stock', onProductStock);
+      socket.off('inventory:updated', onProductStock);
       socket.off('product:deleted', onProductDeleted);
       socket.off('order:created', onOrderCreated);
       socket.off('order:updated', onOrderUpdated);
+      socket.off('order:status-updated', onOrderUpdated);
       socket.off('order:deleted', onOrderDeleted);
       socket.off('customer:created', onCustomerCreated);
       socket.disconnect();
@@ -663,8 +662,6 @@ export function StoreProvider({ children }) {
     placeOrder,
     trackOrder,
     guestLookupOrder,
-    requestGuestTrackingOtp,
-    verifyGuestTrackingOtp,
     signupCustomer,
     loginCustomer,
     loginCustomerWithGoogle,
