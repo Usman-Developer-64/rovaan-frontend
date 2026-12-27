@@ -295,6 +295,7 @@ export function StoreProvider({ children }) {
       try {
         const order = await apiRequest('/orders', {
           method: 'POST',
+          role: user ? 'customer' : null,
           body: {
             fullName: details.fullName.trim(),
             email: details.email.trim(),
@@ -320,7 +321,27 @@ export function StoreProvider({ children }) {
   );
 
   const trackOrder = useCallback(async (orderId) => {
-    return apiRequest(`/orders/track/${encodeURIComponent(orderId.trim().toUpperCase())}`);
+    return apiRequest(`/orders/track/${encodeURIComponent(orderId.trim().toUpperCase())}`, {
+      role: 'customer',
+    });
+  }, []);
+
+  const requestGuestTrackingOtp = useCallback(async (orderId, contact) => {
+    return apiRequest('/orders/guest-tracking/request-otp', {
+      method: 'POST',
+      body: { orderId: orderId.trim().toUpperCase(), contact: contact.trim() },
+    });
+  }, []);
+
+  const verifyGuestTrackingOtp = useCallback(async (orderId, contact, code) => {
+    return apiRequest('/orders/guest-tracking/verify-otp', {
+      method: 'POST',
+      body: {
+        orderId: orderId.trim().toUpperCase(),
+        contact: contact.trim(),
+        code: String(code || '').trim(),
+      },
+    });
   }, []);
 
   const guestLookupOrder = useCallback(async (orderId, contact) => {
@@ -391,6 +412,14 @@ export function StoreProvider({ children }) {
       setAdminOrders((prev) => prev.filter((o) => o.id !== id));
     };
 
+    const onCustomerCreated = (customer) => {
+      if (!customer?.id) return;
+      setCustomers((prev) => {
+        if (prev.some((c) => c.id === customer.id)) return prev;
+        return [customer, ...prev];
+      });
+    };
+
     socket.on('product:created', onProductCreated);
     socket.on('product:updated', onProductUpdated);
     socket.on('product:stock', onProductStock);
@@ -398,6 +427,7 @@ export function StoreProvider({ children }) {
     socket.on('order:created', onOrderCreated);
     socket.on('order:updated', onOrderUpdated);
     socket.on('order:deleted', onOrderDeleted);
+    socket.on('customer:created', onCustomerCreated);
 
     return () => {
       socket.off('product:created', onProductCreated);
@@ -407,6 +437,7 @@ export function StoreProvider({ children }) {
       socket.off('order:created', onOrderCreated);
       socket.off('order:updated', onOrderUpdated);
       socket.off('order:deleted', onOrderDeleted);
+      socket.off('customer:created', onCustomerCreated);
       socket.disconnect();
     };
   }, [user?.id, adminUser?.id]);
@@ -632,6 +663,8 @@ export function StoreProvider({ children }) {
     placeOrder,
     trackOrder,
     guestLookupOrder,
+    requestGuestTrackingOtp,
+    verifyGuestTrackingOtp,
     signupCustomer,
     loginCustomer,
     loginCustomerWithGoogle,

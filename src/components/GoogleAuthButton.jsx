@@ -88,7 +88,7 @@ export default function GoogleAuthButton({
         type="button"
         disabled={disabled}
         onClick={() =>
-          onError?.('Google Sign-In is not configured yet. Please add VITE_GOOGLE_CLIENT_ID and GOOGLE_CLIENT_ID.')
+          onError?.('Google Sign-In is currently unavailable. Please continue with your email and password.')
         }
         className="btn-press w-full h-11 rounded-full border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low flex items-center justify-center gap-2.5 font-label text-label-md text-light-on-surface"
       >

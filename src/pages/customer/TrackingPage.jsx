@@ -8,16 +8,20 @@ import { formatPKR, ORDER_STATUS_STYLES } from '../../utils/format.js';
 const STEPS = ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Out for Delivery', 'Delivered'];
 
 export default function TrackingPage() {
-  const { trackOrder, orders } = useStore();
+  const { trackOrder, requestGuestTrackingOtp, verifyGuestTrackingOtp, orders, user } = useStore();
   const { showToast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialId = searchParams.get('order') || '';
   const [query, setQuery] = useState(initialId);
+  const [contact, setContact] = useState('');
+  const [guestStep, setGuestStep] = useState('request'); // 'request' | 'otp'
+  const [otpCode, setOtpCode] = useState('');
+  const [otpMessage, setOtpMessage] = useState('');
   const [order, setOrder] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const performLookup = async (idToFetch) => {
+  const performAuthenticatedLookup = async (idToFetch) => {
     const cleaned = String(idToFetch || '').trim().toUpperCase();
     if (!cleaned) return;
     setLoading(true);
@@ -34,8 +38,11 @@ export default function TrackingPage() {
   };
 
   useEffect(() => {
-    if (initialId) performLookup(initialId);
-  }, [initialId]);
+    // Only auto-fetch for authenticated customers (JWT ownership check on backend)
+    if (initialId && user) {
+      performAuthenticatedLookup(initialId);
+    }
+  }, [initialId, user]);
 
   // Keep displayed order synchronized in real time when Socket.IO updates `orders`
   useEffect(() => {
@@ -44,12 +51,64 @@ export default function TrackingPage() {
     if (live) setOrder(live);
   }, [orders, order?.id]);
 
-  const handleLookup = (e) => {
+  const handleLookup = async (e) => {
     e.preventDefault();
     const cleaned = query.trim().toUpperCase();
-    if (!cleaned) return;
-    setSearchParams({ order: cleaned }, { replace: true });
-    performLookup(cleaned);
+    if (!cleaned) {
+      setError('Please enter your Order ID.');
+      return;
+    }
+
+    if (user) {
+      setSearchParams({ order: cleaned }, { replace: true });
+      performAuthenticatedLookup(cleaned);
+      return;
+    }
+
+    if (!contact.trim()) {
+      setError('Please enter the email address or phone number used at checkout.');
+      return;
+    }
+
+    setLoading(true);
+    setError('');
+    if (guestStep === 'request') {
+      try {
+        const res = await requestGuestTrackingOtp(cleaned, contact.trim());
+        setOtpMessage(
+          res?.message ||
+            'If matching order details exist, a 6-digit verification code has been sent.'
+        );
+        setGuestStep('otp');
+        setOtpCode('');
+        showToast('If matching order details exist, a verification code has been sent.', 'info');
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    const cleanedCode = otpCode.replace(/\D/g, '');
+    if (cleanedCode.length !== 6) {
+      setLoading(false);
+      setError('Please enter the 6-digit verification code.');
+      return;
+    }
+
+    try {
+      const data = await verifyGuestTrackingOtp(cleaned, contact.trim(), cleanedCode);
+      setOrder(data);
+      setGuestStep('request');
+      setOtpCode('');
+      setOtpMessage('');
+    } catch (err) {
+      setOrder(null);
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleCopyTracking = async () => {
@@ -78,26 +137,73 @@ export default function TrackingPage() {
           </h1>
         </div>
 
-        <form onSubmit={handleLookup} className="flex flex-col sm:flex-row gap-3 mb-8">
-          <div className="relative flex-1">
-            <span className="material-symbols-outlined text-light-outline absolute left-4 top-1/2 -translate-y-1/2" aria-hidden="true">
-              receipt_long
-            </span>
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Enter Order ID (e.g. RVN-1049)"
-              className="w-full pl-11 pr-4 py-3 rounded-full border border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-md focus:border-light-primary focus:ring-0"
-            />
+        <form onSubmit={handleLookup} className="flex flex-col gap-3 mb-8">
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1">
+              <span className="material-symbols-outlined text-light-outline absolute left-4 top-1/2 -translate-y-1/2" aria-hidden="true">
+                receipt_long
+              </span>
+              <input
+                type="text"
+                value={query}
+                disabled={!user && guestStep === 'otp'}
+                onChange={(e) => { setQuery(e.target.value); setError(''); }}
+                placeholder="Enter Order ID (e.g. RVN-1049)"
+                className="w-full pl-11 pr-4 py-3 rounded-full border border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-md focus:border-light-primary focus:ring-0 disabled:opacity-70"
+              />
+            </div>
+            {!user && (
+              <div className="relative flex-1">
+                <span className="material-symbols-outlined text-light-outline absolute left-4 top-1/2 -translate-y-1/2" aria-hidden="true">
+                  verified_user
+                </span>
+                <input
+                  type="text"
+                  value={contact}
+                  disabled={guestStep === 'otp'}
+                  onChange={(e) => { setContact(e.target.value); setError(''); }}
+                  placeholder="Checkout email or phone number"
+                  className="w-full pl-11 pr-4 py-3 rounded-full border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md focus:border-light-primary focus:ring-0 disabled:opacity-70"
+                />
+              </div>
+            )}
+            <button
+              type="submit"
+              disabled={loading}
+              className="btn-press px-7 py-3 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container disabled:opacity-60 whitespace-nowrap"
+            >
+              {loading
+                ? 'Please wait…'
+                : user
+                ? 'Track Order'
+                : guestStep === 'otp'
+                ? 'Verify & View'
+                : 'Send Code'}
+            </button>
           </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="btn-press px-7 py-3 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container disabled:opacity-60"
-          >
-            {loading ? 'Searching…' : 'Track Order'}
-          </button>
+          {!user && guestStep === 'otp' && (
+            <div className="p-4 rounded-2xl bg-light-surface-container-low border border-light-outline-variant flex flex-col sm:flex-row sm:items-center gap-3">
+              <div className="flex-1 text-body-sm text-light-on-surface-variant">
+                {otpMessage}
+              </div>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={otpCode}
+                onChange={(e) => { setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6)); setError(''); }}
+                placeholder="6-digit code"
+                className="sm:w-44 text-center tracking-[0.35em] font-mono text-title-md rounded-full border border-light-outline-variant bg-white px-4 py-2 focus:border-light-primary focus:ring-0"
+              />
+              <button
+                type="button"
+                onClick={() => { setGuestStep('request'); setOtpCode(''); setError(''); }}
+                className="font-label text-label-sm text-light-primary hover:underline whitespace-nowrap"
+              >
+                Change Order
+              </button>
+            </div>
+          )}
         </form>
 
         {error && (
@@ -113,7 +219,9 @@ export default function TrackingPage() {
         {!order && !error && !loading && (
           <div className="bg-light-surface-container-low border border-light-outline-variant rounded-2xl p-10 text-center">
             <p className="font-body text-body-md text-light-on-surface-variant">
-              Enter your Order ID above to check real-time Cash on Delivery fulfillment progress.
+              {user
+                ? 'Enter your Order ID above to check real-time Cash on Delivery fulfillment progress.'
+                : 'Enter your Order ID and matching checkout email or phone number to securely track your order.'}
             </p>
           </div>
         )}
@@ -198,11 +306,24 @@ export default function TrackingPage() {
               </div>
               <div className="md:col-span-5 flex flex-col gap-6">
                 <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl p-6">
-                  <h3 className="font-headline text-headline-sm text-light-on-surface mb-3">Delivery Address</h3>
-                  <p className="font-title text-title-sm">{order.customerName}</p>
-                  <p className="font-body text-body-sm text-light-on-surface-variant mt-1">{order.address}</p>
-                  <p className="font-body text-body-sm text-light-on-surface-variant">{order.city}</p>
-                  <p className="font-mono text-mono-sm text-light-on-surface-variant mt-2">{order.customerPhone}</p>
+                  <h3 className="font-headline text-headline-sm text-light-on-surface mb-3">
+                    {order.isGuestLookup ? 'Delivery Destination' : 'Delivery Address'}
+                  </h3>
+                  {order.isGuestLookup ? (
+                    <>
+                      <p className="font-title text-title-sm">{order.city}</p>
+                      <p className="font-body text-body-sm text-light-on-surface-variant mt-1">
+                        For your privacy, full recipient and street address details are hidden in guest tracking.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="font-title text-title-sm">{order.customerName}</p>
+                      <p className="font-body text-body-sm text-light-on-surface-variant mt-1">{order.address}</p>
+                      <p className="font-body text-body-sm text-light-on-surface-variant">{order.city}</p>
+                      <p className="font-mono text-mono-sm text-light-on-surface-variant mt-2">{order.customerPhone}</p>
+                    </>
+                  )}
                 </div>
 
                 {order.items?.length > 0 && (

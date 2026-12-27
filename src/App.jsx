@@ -18,6 +18,7 @@ import {
   LoginPage,
   ResetPasswordPage,
   SignupPage,
+  VerifyResetCodePage,
 } from './pages/customer/AuthPages.jsx';
 
 // Admin Pages
@@ -69,6 +70,7 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/verify-reset-code" element={<VerifyResetCodePage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
 
         {/* Admin Auth (Public) — visiting /admin opens login directly */}
