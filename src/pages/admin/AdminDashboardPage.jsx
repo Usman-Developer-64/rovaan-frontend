@@ -21,18 +21,13 @@ export default function AdminDashboardPage() {
       title="Store Overview"
       subtitle="Live Cash on Delivery operations and inventory health."
       action={
-        <>
-          <span className="hidden sm:inline-flex px-3 py-1.5 rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-light-on-surface-variant">
-            Dec 23, 2026
-          </span>
-          <Link
-            to="/admin/add-product"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors"
-          >
-            <span className="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
-            <span>Add Product</span>
-          </Link>
-        </>
+        <Link
+          to="/admin/add-product"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors"
+        >
+          <span className="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+          <span>Add Product</span>
+        </Link>
       }
     >
       {/* KPI Cards */}
