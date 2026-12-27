@@ -1,10 +1,24 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import AdminLayout from '../../components/AdminLayout.jsx';
 import { useConfirm } from '../../context/ConfirmContext.jsx';
 import { useStore } from '../../context/StoreContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
-import { ATELIER_IMAGES } from '../../utils/format.js';
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !file.type.startsWith('image/')) {
+      return reject(new Error('Please select a valid image file.'));
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      return reject(new Error('Each image must be smaller than 2 MB.'));
+    }
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Could not read the selected image.'));
+    reader.readAsDataURL(file);
+  });
+}
 
 export default function AdminProductFormPage({ mode = 'add' }) {
   const { id } = useParams();
@@ -25,7 +39,10 @@ export default function AdminProductFormPage({ mode = 'add' }) {
     price: existing?.price ?? 4800,
     stock: existing?.stock ?? 15,
     badge: existing?.badge || 'New Arrival',
-    image: existing?.image || ATELIER_IMAGES[0].url,
+    image: existing?.image || '',
+    gallery: Array.isArray(existing?.gallery)
+      ? existing.gallery.filter((u) => u && u !== existing?.image)
+      : [],
     shortDesc: existing?.shortDesc || '',
     description: existing?.description || '',
     topNotes: existing?.notes?.top?.join(', ') || '',
@@ -34,6 +51,99 @@ export default function AdminProductFormPage({ mode = 'add' }) {
     isActive: existing?.isActive !== false,
   });
   const [errors, setErrors] = useState({});
+  const [thumbUrlInput, setThumbUrlInput] = useState('');
+  const [galleryUrlInput, setGalleryUrlInput] = useState('');
+  const [replaceGalleryIdx, setReplaceGalleryIdx] = useState(null);
+  const thumbFileRef = useRef(null);
+  const galleryFileRef = useRef(null);
+  const replaceGalleryFileRef = useRef(null);
+
+  const handleThumbUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      setForm((prev) => ({ ...prev, image: dataUrl }));
+      setErrors((prev) => ({ ...prev, image: undefined }));
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  };
+
+  const handleAddThumbUrl = () => {
+    const url = thumbUrlInput.trim();
+    if (!url) return;
+    setForm((prev) => ({ ...prev, image: url }));
+    setErrors((prev) => ({ ...prev, image: undefined }));
+    setThumbUrlInput('');
+  };
+
+  const handleGalleryUpload = async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (files.length === 0) return;
+    const added = [];
+    for (const file of files) {
+      try {
+        const dataUrl = await readFileAsDataUrl(file);
+        added.push(dataUrl);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+    if (added.length > 0) {
+      setForm((prev) => ({
+        ...prev,
+        gallery: [...prev.gallery, ...added],
+      }));
+    }
+  };
+
+  const handleAddGalleryUrl = () => {
+    const url = galleryUrlInput.trim();
+    if (!url) return;
+    setForm((prev) => ({
+      ...prev,
+      gallery: prev.gallery.includes(url) ? prev.gallery : [...prev.gallery, url],
+    }));
+    setGalleryUrlInput('');
+  };
+
+  const handleReplaceGalleryFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || replaceGalleryIdx === null) return;
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      setForm((prev) => ({
+        ...prev,
+        gallery: prev.gallery.map((item, idx) => (idx === replaceGalleryIdx ? dataUrl : item)),
+      }));
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setReplaceGalleryIdx(null);
+    }
+  };
+
+  const handleMakeThumbnail = (idx) => {
+    setForm((prev) => {
+      const picked = prev.gallery[idx];
+      if (!picked) return prev;
+      const rest = prev.gallery.filter((_, i) => i !== idx);
+      if (prev.image) rest.unshift(prev.image);
+      return { ...prev, image: picked, gallery: rest };
+    });
+    setErrors((prev) => ({ ...prev, image: undefined }));
+  };
+
+  const handleRemoveGallery = (idx) => {
+    setForm((prev) => ({
+      ...prev,
+      gallery: prev.gallery.filter((_, i) => i !== idx),
+    }));
+  };
 
   const validate = () => {
     const next = {};
@@ -42,6 +152,7 @@ export default function AdminProductFormPage({ mode = 'add' }) {
     if (!form.price || Number(form.price) <= 0) next.price = 'Price must be greater than 0.';
     if (form.stock === '' || Number(form.stock) < 0) next.stock = 'Stock cannot be negative.';
     if (!form.shortDesc.trim()) next.shortDesc = 'Short description is required.';
+    if (!form.image.trim()) next.image = 'Thumbnail image is required.';
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -64,6 +175,7 @@ export default function AdminProductFormPage({ mode = 'add' }) {
       stock: Number(form.stock),
       badge: form.badge,
       image: form.image,
+      gallery: Array.from(new Set([form.image, ...form.gallery.filter(Boolean)])),
       shortDesc: form.shortDesc.trim(),
       description: form.description.trim() || form.shortDesc.trim(),
       notes: {
@@ -298,26 +410,160 @@ export default function AdminProductFormPage({ mode = 'add' }) {
           </div>
         </div>
 
-        {/* Image Selector */}
-        <aside className="xl:col-span-4 bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-5 flex flex-col gap-4">
-          <h2 className="font-title text-title-md text-light-on-surface">Product Image</h2>
-          <div className="aspect-[3/4] rounded-xl overflow-hidden border border-light-outline-variant bg-light-surface-container-low">
-            <img src={form.image} alt="Selected preview" className="w-full h-full object-cover" />
-          </div>
-          <div className="grid grid-cols-5 gap-2">
-            {ATELIER_IMAGES.map((img) => (
+        {/* Thumbnail & Gallery Image Manager */}
+        <aside className="xl:col-span-4 bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-4 sm:p-5 flex flex-col gap-3.5">
+          {/* Hidden file inputs */}
+          <input ref={thumbFileRef} type="file" accept="image/*" onChange={handleThumbUpload} className="hidden" />
+          <input ref={galleryFileRef} type="file" accept="image/*" multiple onChange={handleGalleryUpload} className="hidden" />
+          <input ref={replaceGalleryFileRef} type="file" accept="image/*" onChange={handleReplaceGalleryFile} className="hidden" />
+
+          {/* Main Thumbnail */}
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-title text-title-md text-light-on-surface">
+                Thumbnail Image <span className="text-light-error">*</span>
+              </h2>
+              <span className="font-label text-label-sm text-light-on-surface-variant">Main Cover</span>
+            </div>
+
+            {form.image ? (
+              <div className="relative h-52 w-full rounded-xl overflow-hidden border border-light-outline-variant bg-light-surface-container-low group">
+                <img src={form.image} alt="Product thumbnail preview" className="w-full h-full object-contain bg-light-surface-container-low" />
+                <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => thumbFileRef.current?.click()}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/95 text-light-on-surface border border-light-outline-variant font-label text-label-sm shadow-sm hover:bg-light-surface-container-low"
+                  >
+                    <span className="material-symbols-outlined text-body-md" aria-hidden="true">edit</span>
+                    Replace
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setForm((prev) => ({ ...prev, image: '' }))}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm shadow-sm hover:opacity-90"
+                  >
+                    <span className="material-symbols-outlined text-body-md" aria-hidden="true">delete</span>
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ) : (
               <button
-                key={img.url}
                 type="button"
-                onClick={() => setForm({ ...form, image: img.url })}
-                title={img.label}
-                className={`aspect-square rounded-lg overflow-hidden border-2 transition-colors ${
-                  form.image === img.url ? 'border-light-primary' : 'border-light-outline-variant'
+                onClick={() => thumbFileRef.current?.click()}
+                className={`h-44 w-full rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-1.5 p-4 text-center transition-colors ${
+                  errors.image
+                    ? 'border-light-error bg-light-error-container/20'
+                    : 'border-light-outline-variant bg-light-surface-container-low hover:border-light-primary'
                 }`}
               >
-                <img src={img.url} alt={img.label} className="w-full h-full object-cover" />
+                <span className="material-symbols-outlined text-headline-md text-light-primary" aria-hidden="true">
+                  add_photo_alternate
+                </span>
+                <span className="font-label text-label-md text-light-on-surface">Upload Thumbnail</span>
+                <span className="font-body text-body-sm text-light-on-surface-variant">PNG, JPG or WEBP (max 2 MB)</span>
               </button>
-            ))}
+            )}
+
+            <div className="flex gap-2">
+              <input
+                type="url"
+                value={thumbUrlInput}
+                onChange={(e) => setThumbUrlInput(e.target.value)}
+                placeholder="Or paste thumbnail image URL"
+                className="flex-1 min-w-0 rounded-lg border-light-outline-variant bg-light-surface text-body-sm focus:border-light-primary focus:ring-0"
+              />
+              <button
+                type="button"
+                onClick={handleAddThumbUrl}
+                className="px-3.5 py-2 rounded-lg border border-light-primary text-light-primary font-label text-label-sm hover:bg-light-surface-container-low whitespace-nowrap"
+              >
+                Set
+              </button>
+            </div>
+            {errors.image && <p className="text-body-sm text-light-error">{errors.image}</p>}
+          </div>
+
+          <hr className="border-light-outline-variant" />
+
+          {/* Additional Gallery Images */}
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <h3 className="font-title text-title-sm text-light-on-surface">
+                Gallery Images ({form.gallery.length})
+              </h3>
+              <button
+                type="button"
+                onClick={() => galleryFileRef.current?.click()}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container"
+              >
+                <span className="material-symbols-outlined text-body-md" aria-hidden="true">add</span>
+                Add Images
+              </button>
+            </div>
+
+            <div className="flex gap-2">
+              <input
+                type="url"
+                value={galleryUrlInput}
+                onChange={(e) => setGalleryUrlInput(e.target.value)}
+                placeholder="Paste additional image URL"
+                className="flex-1 min-w-0 rounded-lg border-light-outline-variant bg-light-surface text-body-sm focus:border-light-primary focus:ring-0"
+              />
+              <button
+                type="button"
+                onClick={handleAddGalleryUrl}
+                className="px-3.5 py-2 rounded-lg border border-light-outline-variant font-label text-label-sm hover:bg-light-surface-container-low whitespace-nowrap"
+              >
+                Add
+              </button>
+            </div>
+
+            {form.gallery.length === 0 ? (
+              <p className="font-body text-body-sm text-light-on-surface-variant text-center py-4 rounded-xl bg-light-surface-container-low border border-dashed border-light-outline-variant">
+                No additional images added yet.
+              </p>
+            ) : (
+              <div className="grid grid-cols-3 gap-2">
+                {form.gallery.map((imgUrl, idx) => (
+                  <div key={`${idx}-${imgUrl.slice(0, 24)}`} className="rounded-lg overflow-hidden border border-light-outline-variant bg-light-surface-container-low flex flex-col">
+                    <div className="h-20 overflow-hidden">
+                      <img src={imgUrl} alt={`Gallery ${idx + 1}`} className="w-full h-full object-cover" />
+                    </div>
+                    <div className="p-1 flex items-center justify-between bg-white border-t border-light-outline-variant">
+                      <button
+                        type="button"
+                        onClick={() => handleMakeThumbnail(idx)}
+                        title="Set as thumbnail"
+                        className="p-1 rounded-md text-light-primary hover:bg-light-surface-container-low"
+                      >
+                        <span className="material-symbols-outlined text-title-sm" aria-hidden="true">star</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReplaceGalleryIdx(idx);
+                          replaceGalleryFileRef.current?.click();
+                        }}
+                        title="Edit / Replace image"
+                        className="p-1 rounded-md text-light-on-surface hover:bg-light-surface-container-low"
+                      >
+                        <span className="material-symbols-outlined text-title-sm" aria-hidden="true">edit</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveGallery(idx)}
+                        title="Delete image"
+                        className="p-1 rounded-md text-light-error hover:bg-light-error-container/40"
+                      >
+                        <span className="material-symbols-outlined text-title-sm" aria-hidden="true">delete</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </aside>
       </form>
