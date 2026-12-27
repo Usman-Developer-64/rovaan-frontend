@@ -31,14 +31,14 @@ export default function CustomerLayout({ children }) {
     { to: '/home', label: 'Home', icon: 'home' },
     { to: '/shop', label: 'Shop', icon: 'storefront' },
     { to: '/orders', label: 'My Orders', icon: 'receipt_long' },
-    { to: '/contact', label: 'Contact', icon: 'mail' },
+    { to: user ? '/profile' : '/login', label: 'My Account', icon: 'person' },
   ];
 
   const drawerExploreItems = [
     { to: '/home', label: 'Home', icon: 'home' },
     { to: '/shop', label: 'Shop', icon: 'storefront' },
-    { to: '/shop?sort=rating', label: 'My Collections', icon: 'auto_awesome' },
-    { to: '/contact', label: 'Contact', icon: 'mail' },
+    { to: '/orders', label: 'My Orders', icon: 'receipt_long' },
+    { to: user ? '/profile' : '/login', label: 'My Account', icon: 'person' },
   ];
 
   const handleNewsletter = async (e) => {

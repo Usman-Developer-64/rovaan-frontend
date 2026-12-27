@@ -434,6 +434,17 @@ export function StoreProvider({ children }) {
     return res.user;
   }, [refreshMyOrders]);
 
+  const loginCustomerWithGoogle = useCallback(async (credential) => {
+    const res = await apiRequest('/auth/customer/google', {
+      method: 'POST',
+      body: { credential },
+    });
+    setToken('customer', res.token);
+    setUser(res.user);
+    await refreshMyOrders();
+    return res.user;
+  }, [refreshMyOrders]);
+
   const updateProfile = useCallback(async (updates) => {
     const updated = await apiRequest('/users/profile', {
       method: 'PATCH',
@@ -623,6 +634,7 @@ export function StoreProvider({ children }) {
     guestLookupOrder,
     signupCustomer,
     loginCustomer,
+    loginCustomerWithGoogle,
     updateProfile,
     logoutCustomer,
     getAdminStatus,

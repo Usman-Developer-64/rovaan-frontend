@@ -108,17 +108,6 @@ export default function AdminLayout({ title, subtitle, action, children }) {
       </div>
 
       <div className="p-4 border-t border-light-outline-variant flex flex-col gap-1.5">
-        <a
-          href={`${window.location.origin}/home`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-light-primary hover:bg-light-surface-container-low font-label text-label-sm transition-colors"
-        >
-          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-            storefront
-          </span>
-          View Storefront
-        </a>
         <button
           type="button"
           onClick={handleLogout}
