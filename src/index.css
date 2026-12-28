@@ -148,6 +148,102 @@
   animation: skeletonShimmer 1.4s ease-in-out infinite;
 }
 
+/* Custom ROVAAN range slider — prevents Windows Chromium accent-color black flicker */
+.rovaan-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    #012D1D 0%,
+    #012D1D var(--range-pct, 100%),
+    #D5DDD7 var(--range-pct, 100%),
+    #D5DDD7 100%
+  );
+  outline: none;
+  cursor: pointer;
+  margin: 0;
+  padding: 0;
+}
+
+.rovaan-range:hover,
+.rovaan-range:focus,
+.rovaan-range:active {
+  background: linear-gradient(
+    to right,
+    #012D1D 0%,
+    #012D1D var(--range-pct, 100%),
+    #D5DDD7 var(--range-pct, 100%),
+    #D5DDD7 100%
+  );
+}
+
+.rovaan-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+.rovaan-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -5px;
+  border-radius: 9999px;
+  background-color: #012D1D;
+  border: 2px solid #FBF9F5;
+  box-shadow: 0 1px 2px rgba(1, 45, 29, 0.35);
+  cursor: pointer;
+  transition: none;
+}
+
+.rovaan-range:hover::-webkit-slider-thumb,
+.rovaan-range:focus::-webkit-slider-thumb,
+.rovaan-range:active::-webkit-slider-thumb {
+  background-color: #012D1D;
+  border-color: #FBF9F5;
+}
+
+.rovaan-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px rgba(1, 45, 29, 0.25);
+}
+
+.rovaan-range::-moz-range-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: #D5DDD7;
+}
+
+.rovaan-range::-moz-range-progress {
+  height: 6px;
+  border-radius: 9999px;
+  background: #012D1D;
+}
+
+.rovaan-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background-color: #012D1D;
+  border: 2px solid #FBF9F5;
+  box-shadow: 0 1px 2px rgba(1, 45, 29, 0.35);
+  cursor: pointer;
+  transition: none;
+}
+
+.rovaan-range:hover::-moz-range-thumb,
+.rovaan-range:focus::-moz-range-thumb,
+.rovaan-range:active::-moz-range-thumb {
+  background-color: #012D1D;
+  border-color: #FBF9F5;
+}
+
+.rovaan-range:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 3px rgba(1, 45, 29, 0.25);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .skeleton-shimmer {
     animation: none;

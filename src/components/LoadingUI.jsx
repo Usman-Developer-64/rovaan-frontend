@@ -94,7 +94,7 @@ export function ImageWithLoader({
           decoding={decoding}
           sizes={sizes}
           srcSet={srcSet}
-          {...(fetchPriority ? { fetchPriority } : {})}
+          {...(fetchPriority ? { fetchpriority: fetchPriority } : {})}
           onLoad={() => setStatus('loaded')}
           onError={() => setStatus('error')}
           className={`${className} transition-opacity duration-300 ${

@@ -3,7 +3,6 @@ import { useSearchParams } from 'react-router-dom';
 import CustomerLayout from '../../components/CustomerLayout.jsx';
 import { ProductGridSkeleton } from '../../components/LoadingUI.jsx';
 import ProductCard from '../../components/ProductCard.jsx';
-import ScrollReveal from '../../components/ScrollReveal.jsx';
 import { useStore } from '../../context/StoreContext.jsx';
 import { OLFACTORY_FAMILIES } from '../../data/seed.js';
 
@@ -204,10 +203,11 @@ export default function ShopPage() {
                   type="range"
                   min={3000}
                   max={10000}
-                  step={500}
+                  step={100}
                   value={maxPrice}
                   onChange={(e) => setMaxPrice(Number(e.target.value))}
-                  className="w-28 sm:w-36 accent-[#012D1D]"
+                  style={{ '--range-pct': `${((maxPrice - 3000) / 7000) * 100}%` }}
+                  className="rovaan-range w-28 sm:w-36"
                 />
               </label>
 
@@ -276,9 +276,7 @@ export default function ShopPage() {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
             {filtered.map((product, i) => (
-              <ScrollReveal key={product.id} delay={(i % 4) * 60}>
-                <ProductCard product={product} priority={i < 4} />
-              </ScrollReveal>
+              <ProductCard key={product.id} product={product} priority={i < 4} />
             ))}
           </div>
         )}
