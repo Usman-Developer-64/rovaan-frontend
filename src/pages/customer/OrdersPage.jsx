@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import CustomerLayout from '../../components/CustomerLayout.jsx';
+import { ImageWithLoader } from '../../components/LoadingUI.jsx';
 import { useStore } from '../../context/StoreContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { formatPKR, ORDER_STATUS_STYLES, ORDER_STATUSES } from '../../utils/format.js';
@@ -44,7 +45,15 @@ function OrderCard({ order }) {
       <div className="flex flex-wrap gap-3">
         {(order.items || []).map((item, idx) => (
           <div key={(item.productId || idx) + '-' + idx} className="flex items-center gap-3 bg-light-surface-container-low rounded-xl px-3 py-2">
-            <img src={item.image} alt={item.name} className="w-10 h-12 object-cover rounded-md shrink-0" />
+            <ImageWithLoader
+              src={item.image}
+              alt={item.name}
+              loading="lazy"
+              decoding="async"
+              allowRetry={false}
+              containerClassName="w-10 h-12 rounded-md shrink-0"
+              className="w-full h-full object-cover"
+            />
             <div>
               <p className="font-title text-title-sm text-light-on-surface">{item.name}</p>
               <p className="font-body text-body-sm text-light-on-surface-variant">

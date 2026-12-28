@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import CustomerLayout from '../../components/CustomerLayout.jsx';
+import { ImageWithLoader } from '../../components/LoadingUI.jsx';
 import ProductCard from '../../components/ProductCard.jsx';
 import { useStore } from '../../context/StoreContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
@@ -164,7 +165,14 @@ export default function ProductPage() {
           {/* Gallery */}
           <div className="lg:col-span-6 flex flex-col gap-4">
             <div className="aspect-[4/5] rounded-2xl overflow-hidden border border-light-outline-variant bg-light-surface-container-low">
-              <img src={activeImage} alt={product.name} className="w-full h-full object-cover transition-opacity duration-300" />
+              <ImageWithLoader
+                src={activeImage}
+                alt={product.name}
+                loading="eager"
+                fetchPriority="high"
+                containerClassName="w-full h-full"
+                className="w-full h-full object-cover"
+              />
             </div>
             {gallery.length > 1 && (
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
@@ -177,7 +185,14 @@ export default function ProductPage() {
                       activeImage === img ? 'border-light-primary scale-[0.98]' : 'border-light-outline-variant hover:border-light-outline'
                     }`}
                   >
-                    <img src={img} alt={`${product.name} view ${i + 1}`} className="w-full h-full object-cover" />
+                    <ImageWithLoader
+                      src={img}
+                      alt={`${product.name} view ${i + 1}`}
+                      loading="lazy"
+                      decoding="async"
+                      containerClassName="w-full h-full"
+                      className="w-full h-full object-cover"
+                    />
                   </button>
                 ))}
               </div>

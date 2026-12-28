@@ -68,7 +68,7 @@ export default function GoogleAuthButton({
           size: 'large',
           shape: 'pill',
           text,
-          width: Math.min(360, containerRef.current.offsetWidth || 320),
+          width: Math.min(320, Math.max(200, containerRef.current.offsetWidth || 280)),
           logo_alignment: 'center',
         });
         setReady(true);

@@ -62,6 +62,9 @@ export default function HomePage() {
               <img
                 src="/images/feac7ba51d.webp"
                 alt="ROVAAN botanical perfume flacons on warm travertine stone"
+                loading="eager"
+                fetchPriority="high"
+                decoding="sync"
                 className="w-full h-full object-cover transition-transform duration-700 hover:scale-[1.03]"
               />
             </div>

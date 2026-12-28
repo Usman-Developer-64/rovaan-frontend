@@ -31,6 +31,7 @@ export default function CustomerLayout({ children }) {
     { to: '/home', label: 'Home', icon: 'home' },
     { to: '/shop', label: 'Shop', icon: 'storefront' },
     { to: '/orders', label: 'My Orders', icon: 'receipt_long' },
+    { to: '/contact', label: 'Contact Us', icon: 'mail' },
     { to: user ? '/profile' : '/login', label: 'My Account', icon: 'person' },
   ];
 
@@ -38,6 +39,7 @@ export default function CustomerLayout({ children }) {
     { to: '/home', label: 'Home', icon: 'home' },
     { to: '/shop', label: 'Shop', icon: 'storefront' },
     { to: '/orders', label: 'My Orders', icon: 'receipt_long' },
+    { to: '/contact', label: 'Contact Us', icon: 'mail' },
     { to: user ? '/profile' : '/login', label: 'My Account', icon: 'person' },
   ];
 
@@ -57,7 +59,7 @@ export default function CustomerLayout({ children }) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-light-surface text-light-on-surface">
+    <div className="min-h-screen w-full overflow-x-clip flex flex-col bg-light-surface text-light-on-surface">
       {/* Sticky Top Wrapper: Announcement Bar + Navbar stay sticky together */}
       <div className="sticky top-0 z-40">
         {/* Announcement Bar */}

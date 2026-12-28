@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
+import { ImageWithLoader } from './LoadingUI.jsx';
 import { useStore } from '../context/StoreContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { formatPKR } from '../utils/format.js';
 
-export default function ProductCard({ product }) {
+export default function ProductCard({ product, priority = false }) {
   const { addToCart, getCartQty, updateCartQty, toggleWishlist, isWishlisted } = useStore();
   const { showToast } = useToast();
   const wishlisted = isWishlisted(product.id);
@@ -54,10 +55,13 @@ export default function ProductCard({ product }) {
         to={`/product/${product.id}`}
         className="relative aspect-[3/4] bg-light-surface-container-low overflow-hidden block"
       >
-        <img
+        <ImageWithLoader
           src={product.image}
           alt={`${product.name} ${product.concentration}`}
-          loading="lazy"
+          loading={priority ? 'eager' : 'lazy'}
+          decoding={priority ? 'sync' : 'async'}
+          fetchPriority={priority ? 'high' : undefined}
+          containerClassName="w-full h-full"
           className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
         />
         {badgeLabel && (

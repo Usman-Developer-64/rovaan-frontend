@@ -1,11 +1,20 @@
 import { Link } from 'react-router-dom';
 import AdminLayout from '../../components/AdminLayout.jsx';
+import { DashboardSkeleton } from '../../components/LoadingUI.jsx';
 import ScrollReveal from '../../components/ScrollReveal.jsx';
 import { useStore } from '../../context/StoreContext.jsx';
 import { formatPKR, ORDER_STATUS_STYLES } from '../../utils/format.js';
 
 export default function AdminDashboardPage() {
-  const { adminProducts: products, adminOrders: orders, customers } = useStore();
+  const {
+    adminProducts: products,
+    adminOrders: orders,
+    customers,
+    adminLoading,
+    adminLoaded,
+    adminError,
+    refreshAdminData,
+  } = useStore();
 
   const totalRevenue = orders
     .filter((o) => o.status !== 'Cancelled')
@@ -30,7 +39,24 @@ export default function AdminDashboardPage() {
         </Link>
       }
     >
-      {/* KPI Cards */}
+      {/* KPI Cards (Skeleton only during initial load) */}
+      {adminLoading && !adminLoaded ? (
+        <DashboardSkeleton />
+      ) : adminError && !adminLoaded ? (
+        <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-10 text-center flex flex-col items-center gap-3">
+          <span className="material-symbols-outlined text-headline-lg text-light-error" aria-hidden="true">cloud_off</span>
+          <p className="font-title text-title-md text-light-on-surface">Unable to Load Dashboard</p>
+          <p className="font-body text-body-sm text-light-on-surface-variant">{adminError}</p>
+          <button
+            type="button"
+            onClick={refreshAdminData}
+            className="px-5 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container"
+          >
+            Try Again
+          </button>
+        </div>
+      ) : (
+      <>
       <ScrollReveal>
       <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-5 flex flex-col gap-2">
@@ -171,6 +197,8 @@ export default function AdminDashboardPage() {
         </aside>
       </div>
       </ScrollReveal>
+      </>
+      )}
     </AdminLayout>
   );
 }

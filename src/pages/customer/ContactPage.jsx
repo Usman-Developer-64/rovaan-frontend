@@ -30,20 +30,34 @@ export default function ContactPage() {
   const [errors, setErrors] = useState({});
   const [openFaq, setOpenFaq] = useState(0);
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const next = {};
     if (!form.name.trim()) next.name = 'Name is required.';
-    if (!isValidEmail(form.email)) next.email = 'Valid email is required.';
+    if (!form.email.trim()) next.email = 'Email address is required.';
+    else if (!isValidEmail(form.email)) next.email = 'Valid email is required.';
     if (!form.message.trim()) next.message = 'Please enter your message.';
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
-    submitContactMessage(form);
-    setSent(true);
-    setForm({ name: '', email: '', subject: '', message: '' });
-    showToast('Your message has been sent to our concierge.', 'success');
+    setSending(true);
+    try {
+      await submitContactMessage({
+        name: form.name.trim(),
+        email: form.email.trim(),
+        subject: form.subject.trim(),
+        message: form.message.trim(),
+      });
+      setSent(true);
+      setForm({ name: '', email: '', subject: '', message: '' });
+      showToast('Your message has been sent to our concierge.', 'success');
+    } catch (err) {
+      showToast(err.message || 'Unable to send message. Please try again.', 'error');
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -116,9 +130,10 @@ export default function ContactPage() {
             </div>
             <button
               type="submit"
-              className="px-7 py-3 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors w-fit"
+              disabled={sending}
+              className="px-7 py-3 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors w-fit disabled:opacity-60"
             >
-              Send Message
+              {sending ? 'Sending…' : 'Send Message'}
             </button>
           </form>
 

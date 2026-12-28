@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import CustomerLayout from '../../components/CustomerLayout.jsx';
+import { ImageWithLoader } from '../../components/LoadingUI.jsx';
 import { useConfirm } from '../../context/ConfirmContext.jsx';
 import { useStore } from '../../context/StoreContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
@@ -112,7 +113,14 @@ export default function CartPage() {
                     to={`/product/${product.id}`}
                     className="w-20 h-24 sm:w-24 sm:h-28 rounded-lg overflow-hidden border border-light-outline-variant bg-light-surface-container-low shrink-0"
                   >
-                    <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
+                    <ImageWithLoader
+                      src={product.image}
+                      alt={product.name}
+                      loading="lazy"
+                      decoding="async"
+                      containerClassName="w-full h-full"
+                      className="w-full h-full object-cover"
+                    />
                   </Link>
 
                   <div className="flex-1 min-w-0 flex flex-col gap-2">

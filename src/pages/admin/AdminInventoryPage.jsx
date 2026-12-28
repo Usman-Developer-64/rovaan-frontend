@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import AdminLayout from '../../components/AdminLayout.jsx';
+import { TableSkeleton } from '../../components/LoadingUI.jsx';
 import { useConfirm } from '../../context/ConfirmContext.jsx';
 import { useStore } from '../../context/StoreContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { STOCK_STATUS } from '../../utils/format.js';
 
 export default function AdminInventoryPage() {
-  const { adminProducts: products, adjustStock } = useStore();
+  const { adminProducts: products, adjustStock, adminLoading, adminLoaded, adminError, refreshAdminData } = useStore();
   const { showToast } = useToast();
   const { confirm } = useConfirm();
   const [search, setSearch] = useState('');
@@ -52,6 +53,18 @@ export default function AdminInventoryPage() {
       title="Inventory Management"
       subtitle="Monitor bottle counts and restock low-inventory SKUs directly."
     >
+      {adminLoading && !adminLoaded ? (
+        <TableSkeleton rows={6} columns={5} />
+      ) : adminError && !adminLoaded ? (
+        <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-10 text-center flex flex-col items-center gap-3">
+          <span className="material-symbols-outlined text-headline-lg text-light-error" aria-hidden="true">cloud_off</span>
+          <p className="font-body text-body-sm text-light-on-surface-variant">{adminError}</p>
+          <button type="button" onClick={refreshAdminData} className="px-5 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm">
+            Try Again
+          </button>
+        </div>
+      ) : (
+      <>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-5">
           <p className="font-label text-label-sm text-light-on-surface-variant uppercase">Total Bottles on Hand</p>
@@ -170,6 +183,8 @@ export default function AdminInventoryPage() {
           </table>
         </div>
       </div>
+      </>
+      )}
     </AdminLayout>
   );
 }

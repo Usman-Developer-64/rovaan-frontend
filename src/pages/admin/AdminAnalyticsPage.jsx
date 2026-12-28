@@ -1,9 +1,10 @@
 import AdminLayout from '../../components/AdminLayout.jsx';
+import { DashboardSkeleton, PageSectionSkeleton } from '../../components/LoadingUI.jsx';
 import { useStore } from '../../context/StoreContext.jsx';
 import { formatPKR, ORDER_STATUSES } from '../../utils/format.js';
 
 export default function AdminAnalyticsPage() {
-  const { adminOrders: orders, adminProducts: products } = useStore();
+  const { adminOrders: orders, adminProducts: products, adminLoading, adminLoaded, adminError, refreshAdminData } = useStore();
 
   const activeOrders = orders.filter((o) => o.status !== 'Cancelled');
   const totalRevenue = activeOrders.reduce((s, o) => s + o.total, 0);
@@ -43,6 +44,24 @@ export default function AdminAnalyticsPage() {
       title="Sales & Analytics"
       subtitle="Live performance metrics computed directly from your orders."
     >
+      {adminLoading && !adminLoaded ? (
+        <div className="flex flex-col gap-6">
+          <DashboardSkeleton />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <PageSectionSkeleton lines={5} />
+            <PageSectionSkeleton lines={5} />
+          </div>
+        </div>
+      ) : adminError && !adminLoaded ? (
+        <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-10 text-center flex flex-col items-center gap-3">
+          <span className="material-symbols-outlined text-headline-lg text-light-error" aria-hidden="true">cloud_off</span>
+          <p className="font-body text-body-sm text-light-on-surface-variant">{adminError}</p>
+          <button type="button" onClick={refreshAdminData} className="px-5 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm">
+            Try Again
+          </button>
+        </div>
+      ) : (
+      <>
       {/* KPI row */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-5">
@@ -138,6 +157,8 @@ export default function AdminAnalyticsPage() {
           </table>
         </div>
       </section>
+      </>
+      )}
     </AdminLayout>
   );
 }

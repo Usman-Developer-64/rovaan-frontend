@@ -1,6 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { io } from 'socket.io-client';
-import { INITIAL_PRODUCTS } from '../data/seed.js';
 import { apiRequest, getToken, setToken } from '../utils/api.js';
 import { FLAT_SHIPPING_FEE, PROMO_CODES, SHIPPING_THRESHOLD } from '../utils/format.js';
 
@@ -35,17 +34,38 @@ export function StoreProvider({ children }) {
   const [authReady, setAuthReady] = useState(false);
 
   const [orders, setOrders] = useState([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersError, setOrdersError] = useState('');
   const [adminOrders, setAdminOrders] = useState([]);
   const [adminProducts, setAdminProducts] = useState([]);
   const [customers, setCustomers] = useState([]);
+  const [adminLoading, setAdminLoading] = useState(false);
+  const [adminLoaded, setAdminLoaded] = useState(false);
+  const [adminError, setAdminError] = useState('');
 
-  // Persist cart/wishlist/promo locally
+  // Persist cart/wishlist/promo locally (keeps guest cart/wishlist working seamlessly)
   useEffect(() => {
     try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch {}
-  }, [cart]);
+    // Sync authenticated customer cart to MongoDB (productId + qty only)
+    if (authReady && user?.role === 'customer' && getToken('customer')) {
+      apiRequest('/users/cart', {
+        method: 'PATCH',
+        role: 'customer',
+        body: { items: cart.map(({ productId, qty }) => ({ productId, qty })) },
+      }).catch(() => {});
+    }
+  }, [cart, user?.id, authReady]);
   useEffect(() => {
     try { localStorage.setItem(WISHLIST_KEY, JSON.stringify(wishlist)); } catch {}
-  }, [wishlist]);
+    // Sync authenticated customer wishlist to MongoDB
+    if (authReady && user?.role === 'customer' && getToken('customer')) {
+      apiRequest('/users/wishlist', {
+        method: 'PATCH',
+        role: 'customer',
+        body: { productIds: wishlist },
+      }).catch(() => {});
+    }
+  }, [wishlist, user?.id, authReady]);
   useEffect(() => {
     try { localStorage.setItem(PROMO_KEY, JSON.stringify(promoCode)); } catch {}
   }, [promoCode]);
@@ -58,9 +78,8 @@ export function StoreProvider({ children }) {
       const data = await apiRequest('/products');
       setProducts(Array.isArray(data) ? data : []);
     } catch (err) {
-      setProductsError(err.message);
-      // Show read-only catalog fallback only for browsing if API isn't started yet
-      setProducts((prev) => (prev.length ? prev : INITIAL_PRODUCTS));
+      setProductsError(err.message || 'Unable to load products from the server.');
+      // Do NOT silently display fake/demo fallback products when the database is unavailable
     } finally {
       setProductsLoading(false);
     }
@@ -69,6 +88,8 @@ export function StoreProvider({ children }) {
   // Load admin data
   const refreshAdminData = useCallback(async () => {
     if (!getToken('admin')) return;
+    setAdminLoading(true);
+    setAdminError('');
     try {
       const [prods, ords, custs] = await Promise.all([
         apiRequest('/products/admin/all', { role: 'admin' }),
@@ -78,13 +99,18 @@ export function StoreProvider({ children }) {
       setAdminProducts(prods || []);
       setAdminOrders(ords || []);
       setCustomers(custs || []);
+      setAdminLoaded(true);
       // Keep public list in sync as well
       setProducts((prods || []).filter((p) => p.isActive !== false));
     } catch (err) {
       if (err.status === 401 || err.status === 403) {
         setToken('admin', null);
         setAdminUser(null);
+      } else {
+        setAdminError(err.message || 'Unable to load admin data.');
       }
+    } finally {
+      setAdminLoading(false);
     }
   }, []);
 
@@ -94,6 +120,8 @@ export function StoreProvider({ children }) {
       setOrders([]);
       return;
     }
+    setOrdersLoading(true);
+    setOrdersError('');
     try {
       const data = await apiRequest('/orders/my', { role: 'customer' });
       setOrders(Array.isArray(data) ? data : []);
@@ -102,7 +130,11 @@ export function StoreProvider({ children }) {
         setToken('customer', null);
         setUser(null);
         setOrders([]);
+      } else {
+        setOrdersError(err.message || 'Unable to load your orders.');
       }
+    } finally {
+      setOrdersLoading(false);
     }
   }, []);
 
@@ -116,9 +148,24 @@ export function StoreProvider({ children }) {
       if (getToken('customer')) {
         tasks.push(
           apiRequest('/auth/me', { role: 'customer' })
-            .then((res) => {
+            .then(async (res) => {
               if (res?.user?.role === 'customer') {
                 setUser(res.user);
+                // Merge any guest localStorage cart/wishlist into MongoDB and hydrate from DB
+                try {
+                  const merged = await apiRequest('/users/cart-wishlist/merge', {
+                    method: 'POST',
+                    role: 'customer',
+                    body: {
+                      cart: readJSON(CART_KEY, []).map(({ productId, qty }) => ({ productId, qty })),
+                      wishlist: readJSON(WISHLIST_KEY, []),
+                    },
+                  });
+                  if (Array.isArray(merged?.cart)) setCart(merged.cart);
+                  if (Array.isArray(merged?.wishlist)) setWishlist(merged.wishlist);
+                } catch {
+                  // keep current local state if merge temporarily fails
+                }
                 return refreshMyOrders();
               }
               setToken('customer', null);
@@ -530,6 +577,11 @@ export function StoreProvider({ children }) {
 
   const logoutAdmin = useCallback(() => {
     setToken('admin', null);
+    try {
+      localStorage.removeItem('rovaan_admin_last_activity');
+    } catch {
+      // ignore storage errors
+    }
     setAdminUser(null);
     setAdminOrders([]);
     setAdminProducts([]);
@@ -644,9 +696,14 @@ export function StoreProvider({ children }) {
     promoCode,
     wishlist,
     orders,
+    ordersLoading,
+    ordersError,
     adminOrders,
     adminProducts,
     customers,
+    adminLoading,
+    adminLoaded,
+    adminError,
     user,
     adminUser,
     authReady,

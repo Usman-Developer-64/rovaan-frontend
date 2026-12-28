@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import AdminLayout from '../../components/AdminLayout.jsx';
+import { TableSkeleton } from '../../components/LoadingUI.jsx';
 import { useStore } from '../../context/StoreContext.jsx';
 import { formatPKR } from '../../utils/format.js';
 
 export default function AdminCustomersPage() {
-  const { customers, refreshAdminData } = useStore();
+  const { customers, adminLoading, adminLoaded, adminError, refreshAdminData } = useStore();
   const [search, setSearch] = useState('');
 
   // Always fetch fresh customer list from MongoDB when opening Customer Management
@@ -50,6 +51,17 @@ export default function AdminCustomersPage() {
         />
       </div>
 
+      {adminLoading && !adminLoaded ? (
+        <TableSkeleton rows={6} columns={6} />
+      ) : adminError && !adminLoaded ? (
+        <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-10 text-center flex flex-col items-center gap-3">
+          <span className="material-symbols-outlined text-headline-lg text-light-error" aria-hidden="true">cloud_off</span>
+          <p className="font-body text-body-sm text-light-on-surface-variant">{adminError}</p>
+          <button type="button" onClick={refreshAdminData} className="px-5 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm">
+            Try Again
+          </button>
+        </div>
+      ) : (
       <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
@@ -91,6 +103,7 @@ export default function AdminCustomersPage() {
           </table>
         </div>
       </div>
+      )}
     </AdminLayout>
   );
 }

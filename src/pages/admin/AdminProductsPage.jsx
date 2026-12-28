@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AdminLayout from '../../components/AdminLayout.jsx';
+import { TableSkeleton } from '../../components/LoadingUI.jsx';
 import { useConfirm } from '../../context/ConfirmContext.jsx';
 import { useStore } from '../../context/StoreContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
@@ -8,7 +9,7 @@ import { OLFACTORY_FAMILIES } from '../../data/seed.js';
 import { formatPKR, STOCK_STATUS } from '../../utils/format.js';
 
 export default function AdminProductsPage() {
-  const { adminProducts: products, deleteProduct, updateProduct } = useStore();
+  const { adminProducts: products, deleteProduct, updateProduct, adminLoading, adminLoaded, adminError, refreshAdminData } = useStore();
   const { showToast } = useToast();
   const { confirm } = useConfirm();
   const [search, setSearch] = useState('');
@@ -85,6 +86,17 @@ export default function AdminProductsPage() {
       </div>
 
       {/* Table */}
+      {adminLoading && !adminLoaded ? (
+        <TableSkeleton rows={6} columns={6} />
+      ) : adminError && !adminLoaded ? (
+        <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-10 text-center flex flex-col items-center gap-3">
+          <span className="material-symbols-outlined text-headline-lg text-light-error" aria-hidden="true">cloud_off</span>
+          <p className="font-body text-body-sm text-light-on-surface-variant">{adminError}</p>
+          <button type="button" onClick={refreshAdminData} className="px-5 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm">
+            Try Again
+          </button>
+        </div>
+      ) : (
       <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
@@ -176,6 +188,7 @@ export default function AdminProductsPage() {
           </table>
         </div>
       </div>
+      )}
     </AdminLayout>
   );
 }

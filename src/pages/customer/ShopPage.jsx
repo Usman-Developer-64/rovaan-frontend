@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import CustomerLayout from '../../components/CustomerLayout.jsx';
+import { ProductGridSkeleton } from '../../components/LoadingUI.jsx';
 import ProductCard from '../../components/ProductCard.jsx';
 import ScrollReveal from '../../components/ScrollReveal.jsx';
 import { useStore } from '../../context/StoreContext.jsx';
 import { OLFACTORY_FAMILIES } from '../../data/seed.js';
 
 export default function ShopPage() {
-  const { products } = useStore();
+  const { products, productsLoading, productsError, refreshProducts } = useStore();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [query, setQuery] = useState(searchParams.get('q') || '');
@@ -78,7 +79,7 @@ export default function ShopPage() {
 
   return (
     <CustomerLayout>
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-12">
+      <section className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 lg:py-12">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-8 border-b border-light-outline-variant">
           <div>
@@ -223,8 +224,33 @@ export default function ShopPage() {
           </div>
         </div>
 
-        {/* Product Grid or Empty State */}
-        {filtered.length === 0 ? (
+        {/* Product Grid, Skeleton, Error, or Empty State */}
+        {productsLoading && products.length === 0 ? (
+          <ProductGridSkeleton count={8} />
+        ) : productsError && products.length === 0 ? (
+          <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl py-16 px-6 text-center flex flex-col items-center gap-4 my-4">
+            <span className="w-16 h-16 rounded-full bg-light-error-container text-light-on-error-container inline-flex items-center justify-center">
+              <span className="material-symbols-outlined text-headline-lg" aria-hidden="true">
+                cloud_off
+              </span>
+            </span>
+            <div>
+              <h2 className="font-headline text-headline-md text-light-on-surface">
+                Unable to Load Fragrances
+              </h2>
+              <p className="font-body text-body-md text-light-on-surface-variant mt-1 max-w-md">
+                {productsError}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={refreshProducts}
+              className="px-6 py-3 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors"
+            >
+              Try Again
+            </button>
+          </div>
+        ) : filtered.length === 0 ? (
           <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl py-16 px-6 text-center flex flex-col items-center gap-4 my-4">
             <span className="w-16 h-16 rounded-full bg-light-surface-container-low text-light-on-surface-variant inline-flex items-center justify-center">
               <span className="material-symbols-outlined text-headline-lg" aria-hidden="true">
@@ -251,7 +277,7 @@ export default function ShopPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
             {filtered.map((product, i) => (
               <ScrollReveal key={product.id} delay={(i % 4) * 60}>
-                <ProductCard product={product} />
+                <ProductCard product={product} priority={i < 4} />
               </ScrollReveal>
             ))}
           </div>
