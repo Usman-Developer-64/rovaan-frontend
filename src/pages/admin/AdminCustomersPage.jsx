@@ -36,7 +36,7 @@ export default function AdminCustomersPage() {
   return (
     <AdminLayout
       title="Customer Management"
-      subtitle={`${customers.length} registered · ${stats.activeCount} active · ${stats.totalOrders} orders · ${formatPKR(stats.totalSpend)} delivered spend`}
+      subtitle={`${customers.length} registered & guest · ${stats.activeCount} active · ${stats.totalOrders} orders · ${formatPKR(stats.totalSpend)} lifetime spend`}
     >
       <div className="relative max-w-md">
         <span className="material-symbols-outlined text-light-outline absolute left-4 top-1/2 -translate-y-1/2" aria-hidden="true">
@@ -86,7 +86,14 @@ export default function AdminCustomersPage() {
                 enriched.map((c) => (
                   <tr key={c.id} className="hover:bg-light-surface-container-low/50">
                     <td className="px-4 py-3">
-                      <p className="font-title text-title-sm text-light-on-surface">{c.name}</p>
+                      <div className="flex items-center gap-2">
+                        <p className="font-title text-title-sm text-light-on-surface">{c.name}</p>
+                        {c.isGuest && (
+                          <span className="px-2 py-0.5 rounded-full bg-light-surface-container border border-light-outline-variant font-label text-[10px] uppercase tracking-wide text-light-on-surface-variant">
+                            Guest
+                          </span>
+                        )}
+                      </div>
                       <p className="font-body text-body-sm text-light-on-surface-variant">{c.email}</p>
                     </td>
                     <td className="px-4 py-3 font-body text-body-sm">{c.city || '—'}</td>

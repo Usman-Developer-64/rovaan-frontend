@@ -142,7 +142,7 @@ export default function ProductCard({ product, priority = false }) {
             <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
               {outOfStock ? 'block' : 'shopping_bag'}
             </span>
-            <span>{outOfStock ? 'Sold Out' : 'Add to Bag'}</span>
+            <span>{outOfStock ? 'Out of Stock' : 'Add to Bag'}</span>
           </button>
         )}
 

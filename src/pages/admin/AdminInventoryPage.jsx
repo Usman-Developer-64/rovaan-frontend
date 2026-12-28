@@ -7,11 +7,12 @@ import { useToast } from '../../context/ToastContext.jsx';
 import { STOCK_STATUS } from '../../utils/format.js';
 
 export default function AdminInventoryPage() {
-  const { adminProducts: products, adjustStock, adminLoading, adminLoaded, adminError, refreshAdminData } = useStore();
+  const { adminProducts: products, adjustStock, updateProduct, adminLoading, adminLoaded, adminError, refreshAdminData } = useStore();
   const { showToast } = useToast();
   const { confirm } = useConfirm();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('All');
+  const [customStock, setCustomStock] = useState({});
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -36,6 +37,32 @@ export default function AdminInventoryPage() {
         try {
           await adjustStock(product.id, delta);
           showToast(`${product.name} stock updated (${label}).`, 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+          throw err;
+        }
+      },
+    });
+  };
+
+  const handleSetExactStock = (product) => {
+    const raw = customStock[product.id];
+    const parsed = Math.floor(Number(raw));
+    if (raw === '' || raw === undefined || !Number.isFinite(parsed) || parsed < 0) {
+      showToast('Please enter a valid stock quantity (0 or more).', 'error');
+      return;
+    }
+    confirm({
+      title: 'Set Exact Stock?',
+      message: `Set stock for "${product.name}" to ${parsed} bottle(s)?`,
+      confirmLabel: 'Save Stock',
+      variant: 'success',
+      icon: 'inventory',
+      onConfirm: async () => {
+        try {
+          await updateProduct(product.id, { stock: parsed });
+          setCustomStock((prev) => ({ ...prev, [product.id]: '' }));
+          showToast(`${product.name} stock set to ${parsed}.`, 'success');
         } catch (err) {
           showToast(err.message, 'error');
           throw err;
@@ -151,21 +178,21 @@ export default function AdminInventoryPage() {
                     <td className="px-4 py-3 font-headline text-headline-sm tabular-nums">{p.stock}</td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
+                        <input
+                          type="number"
+                          min={0}
+                          aria-label={`Set stock quantity for ${p.name}`}
+                          placeholder={String(p.stock)}
+                          value={customStock[p.id] ?? ''}
+                          onChange={(e) => setCustomStock((prev) => ({ ...prev, [p.id]: e.target.value }))}
+                          className="w-16 h-8 px-2 text-center rounded-lg border border-light-outline-variant bg-light-surface font-mono text-mono-sm focus:border-light-primary focus:ring-0"
+                        />
                         <button
                           type="button"
-                          onClick={() => handleAdjust(p, -1)}
-                          disabled={p.stock <= 0}
-                          className="w-8 h-8 rounded-full border border-light-outline-variant inline-flex items-center justify-center hover:bg-light-surface-container-low disabled:opacity-40"
-                          aria-label={`Decrease stock for ${p.name}`}
+                          onClick={() => handleSetExactStock(p)}
+                          className="px-2.5 h-8 rounded-full border border-light-primary text-light-primary font-label text-label-sm hover:bg-light-surface-container-low"
                         >
-                          -1
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleAdjust(p, 5)}
-                          className="px-3 h-8 rounded-full border border-light-outline-variant font-label text-label-sm hover:border-light-primary"
-                        >
-                          +5
+                          Set
                         </button>
                         <button
                           type="button"

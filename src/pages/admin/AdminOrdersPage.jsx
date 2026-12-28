@@ -128,6 +128,7 @@ export default function AdminOrdersPage() {
                     <td className="px-4 py-3 font-body text-body-sm text-light-on-surface-variant whitespace-nowrap">{o.date}</td>
                     <td className="px-4 py-3">
                       <p className="font-title text-title-sm text-light-on-surface">{o.customerName}</p>
+                      <p className="font-body text-body-sm text-light-on-surface-variant">{o.customerEmail || '—'}</p>
                       <p className="font-body text-body-sm text-light-on-surface-variant">{o.city} · {o.customerPhone}</p>
                     </td>
                     <td className="px-4 py-3 font-body text-body-sm tabular-nums">{o.items.reduce((s, i) => s + i.qty, 0)} bottle(s)</td>
